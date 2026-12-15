@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "指數拉力賽",
+      "hasCanvas": false,
+      "bodyTextLen": 380,
+      "bodyTextHash": "79d829797a8dad7fe1a8b0257da3ef24abda3238b286ecd68ae32bbce4703ea5",
+      "bodyTextPrefix": "指數拉力賽 INDEX DUEL 電子白板 · 雙人同時 指數拉力賽 兩隊站在同一塊螢幕前。答對就把繩結拉過來；揭曉之前，看不到",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "指數拉力賽",
+      "hasCanvas": false,
+      "bodyTextLen": 369,
+      "bodyTextHash": "7ed32d624e4f82652dbb01a408d659537a59541334979b2dc1640c19ee08599b",
+      "bodyTextPrefix": "指數拉力賽 電子白板 · 雙人同時 指數拉力賽 兩隊站在同一塊螢幕前。答對就把繩結拉過來；揭曉之前，看不到對方選了什麼。 適合白",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

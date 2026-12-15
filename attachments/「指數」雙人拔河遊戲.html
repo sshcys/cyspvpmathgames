@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>指數｜INDEX DUEL — 數學拉力賽</title>
+<style>
+:root {
+  --blue: #3aa0ff;
+  --blue-dim: #1a4a8a;
+  --blue-glow: rgba(58,160,255,.55);
+  --orange: #ff9a3c;
+  --orange-dim: #8a4a1a;
+  --orange-glow: rgba(255,154,60,.55);
+  --bg: #070b16;
+  --panel: rgba(12,18,36,.92);
+  --text: #e8eefc;
+  --muted: #9aa8c7;
+  --ok: #3dff9a;
+  --bad: #ff5c7a;
+  --rope: #e8d5a3;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", system-ui, sans-serif;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 40%, rgba(58,160,255,.12), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 80% 40%, rgba(255,154,60,.12), transparent 55%),
+    radial-gradient(circle at 50% 100%, rgba(80,60,160,.18), transparent 45%),
+    linear-gradient(180deg, #0a1022 0%, #070b16 60%, #05070f 100%);
+}
+.stars {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 10% 20%, #fff8, transparent),
+    radial-gradient(1px 1px at 30% 70%, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 70% 30%, #fff7, transparent),
+    radial-gradient(1px 1px at 85% 60%, #fff5, transparent),
+    radial-gradient(1px 1px at 50% 15%, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 15% 85%, #fff5, transparent);
+  opacity: .7;
+}
+#app { position: relative; z-index: 1; width: 100%; height: 100%; }
+
+/* Top bar */
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0; height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; z-index: 20;
+  background: linear-gradient(180deg, rgba(0,0,0,.45), transparent);
+}
+.topbar .brand {
+  font-weight: 800; letter-spacing: .08em; font-size: 15px;
+  display: flex; gap: 10px; align-items: baseline;
+}
+.topbar .brand small { color: var(--muted); font-weight: 600; letter-spacing: .04em; font-size: 11px; }
+.timer-wrap {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 26px; font-weight: 800;
+  padding: 2px 18px; border-radius: 999px;
+  background: rgba(0,0,0,.45);
+  border: 1px solid rgba(255,255,255,.12);
+  min-width: 88px; text-align: center;
+}
+.timer.warn { color: #ffd36a; }
+.timer.danger { color: var(--bad); animation: pulse .6s ease infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.top-actions { display: flex; gap: 8px; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.06);
+  color: var(--text); font-size: 18px; cursor: pointer;
+  display: grid; place-items: center;
+}
+.icon-btn:active { transform: scale(.94); }
+
+/* Screens */
+.screen {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 24px;
+}
+.screen.active { display: flex; }
+
+/* Setup */
+#setup {
+  text-align: center; gap: 18px; padding-top: 36px;
+}
+.logo-title {
+  font-size: clamp(42px, 8vw, 72px); font-weight: 900;
+  background: linear-gradient(90deg, var(--blue), #fff, var(--orange));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; letter-spacing: .12em;
+  filter: drop-shadow(0 0 18px rgba(120,160,255,.35));
+}
+.logo-sub {
+  margin-top: -6px;
+  font-size: clamp(12px, 2vw, 16px);
+  color: var(--muted); letter-spacing: .28em; font-weight: 700;
+}
+.tagline {
+  font-size: clamp(16px, 2.4vw, 22px); color: #c9d6f5;
+  margin: 4px 0 8px;
+}
+.info-cards {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  max-width: 920px;
+}
+.info-card {
+  background: var(--panel);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px;
+  padding: 12px 16px;
+  min-width: 200px;
+  font-size: 14px; color: var(--muted);
+}
+.info-card strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 2px; }
+.modes {
+  display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;
+  max-width: 900px; width: 100%;
+}
+.mode-btn {
+  flex: 1 1 280px; max-width: 400px;
+  text-align: left;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  background: linear-gradient(145deg, rgba(30,40,70,.9), rgba(16,22,40,.95));
+  color: var(--text);
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.mode-btn:hover, .mode-btn:focus {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.25);
+}
+.mode-btn.basic { box-shadow: 0 0 0 1px rgba(58,160,255,.25), 0 10px 30px rgba(0,0,0,.35); }
+.mode-btn.basic:hover { border-color: var(--blue); box-shadow: 0 0 24px var(--blue-glow); }
+.mode-btn.challenge { box-shadow: 0 0 0 1px rgba(255,154,60,.25), 0 10px 30px rgba(0,0,0,.35); }
+.mode-btn.challenge:hover { border-color: var(--orange); box-shadow: 0 0 24px var(--orange-glow); }
+.mode-btn .mode-kicker { font-size: 12px; color: var(--muted); letter-spacing: .08em; margin-bottom: 4px; }
+.mode-btn .mode-title { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+.mode-btn .mode-desc { font-size: 13px; color: #aebbd8; line-height: 1.45; }
+.start-hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.keys-hint {
+  font-size: 12px; color: #7f8db0; margin-top: 8px; line-height: 1.5;
+}
+
+/* Countdown */
+#countdown {
+  background: rgba(0,0,0,.55);
+}
+.cd-num {
+  font-size: min(30vw, 180px); font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 40px var(--blue-glow), 0 0 80px var(--orange-glow);
+  animation: cdpop .9s ease;
+}
+@keyframes cdpop {
+  0% { transform: scale(.4); opacity: 0; }
+  40% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.cd-label { margin-top: 8px; font-size: 20px; color: var(--muted); letter-spacing: .2em; }
+
+/* Play arena */
+#play {
+  padding: 0; justify-content: stretch; align-items: stretch;
+}
+.arena {
+  display: grid;
+  grid-template-columns: 1fr 72px 1fr;
+  grid-template-rows: 56px 1fr;
+  width: 100%; height: 100%;
+  padding-top: 52px;
+}
+.score-row {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: 1fr 72px 1fr;
+  align-items: center;
+  padding: 0 16px;
+}
+.score-box {
+  display: flex; align-items: center; gap: 12px;
+  font-weight: 800; font-size: 22px;
+}
+.score-box.left { color: var(--blue); justify-content: flex-start; }
+.score-box.right { color: var(--orange); justify-content: flex-end; flex-direction: row-reverse; }
+.score-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  min-width: 64px;
+}
+.streak {
+  display: flex; gap: 4px; align-items: center;
+}
+.streak-pip {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.2);
+}
+.streak-pip.on.blue { background: var(--blue); box-shadow: 0 0 8px var(--blue-glow); }
+.streak-pip.on.orange { background: var(--orange); box-shadow: 0 0 8px var(--orange-glow); }
+.team-panel {
+  display: flex; flex-direction: column;
+  padding: 8px 14px 16px;
+  min-height: 0;
+}
+.team-panel.blue {
+  background: linear-gradient(180deg, rgba(30,80,160,.18), rgba(10,20,40,.35));
+  border-right: 1px solid rgba(58,160,255,.15);
+}
+.team-panel.orange {
+  background: linear-gradient(180deg, rgba(160,80,30,.18), rgba(40,20,10,.35));
+  border-left: 1px solid rgba(255,154,60,.15);
+}
+.q-meta {
+  font-size: 13px; color: var(--muted); margin-bottom: 6px;
+  display: flex; justify-content: space-between; gap: 8px;
+}
+.q-stem {
+  flex: 0 0 auto;
+  font-size: clamp(22px, 3.2vw, 36px);
+  font-weight: 800;
+  line-height: 1.35;
+  min-height: 72px;
+  display: flex; align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0,0,0,.28);
+  border: 1px solid rgba(255,255,255,.08);
+  margin-bottom: 10px;
+  word-break: break-word;
+}
+.choices {
+  flex: 1; display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+  min-height: 0;
+}
+.choice {
+  border-radius: 16px;
+  border: 2px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.05);
+  color: var(--text);
+  font-size: clamp(16px, 2.2vw, 24px);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 12px;
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px;
+  text-align: center;
+  transition: background .12s, border-color .12s, transform .08s;
+  min-height: 64px;
+}
+.choice .keycap {
+  flex-shrink: 0;
+  width: 28px; height: 28px; border-radius: 8px;
+  font-size: 12px; font-weight: 800;
+  display: grid; place-items: center;
+  background: rgba(0,0,0,.35);
+  border: 1px solid rgba(255,255,255,.15);
+  color: var(--muted);
+}
+.team-panel.blue .choice:hover, .team-panel.blue .choice:focus {
+  border-color: var(--blue); background: rgba(58,160,255,.12);
+}
+.team-panel.orange .choice:hover, .team-panel.orange .choice:focus {
+  border-color: var(--orange); background: rgba(255,154,60,.12);
+}
+.choice:active { transform: scale(.98); }
+.choice.correct {
+  border-color: var(--ok) !important;
+  background: rgba(61,255,154,.18) !important;
+}
+.choice.wrong {
+  border-color: var(--bad) !important;
+  background: rgba(255,92,122,.16) !important;
+}
+.choice.disabled { pointer-events: none; opacity: .85; }
+.feedback {
+  margin-top: 8px;
+  min-height: 28px;
+  font-size: 14px;
+  color: #c5d0ea;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.feedback.show { opacity: 1; }
+.feedback.ok { color: var(--ok); }
+.feedback.bad { color: #ffb0be; }
+
+/* Center rope / tug */
+.tug-col {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 8px 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.03), transparent);
+}
+.tug-track {
+  position: relative;
+  width: 22px; flex: 1; max-height: 70vh;
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  overflow: hidden;
+}
+.tug-fill-blue, .tug-fill-orange {
+  position: absolute; left: 0; right: 0;
+}
+.tug-fill-blue {
+  bottom: 50%; top: 0;
+  background: linear-gradient(180deg, transparent, var(--blue));
+  opacity: .35;
+  transform-origin: bottom;
+}
+.tug-fill-orange {
+  top: 50%; bottom: 0;
+  background: linear-gradient(0deg, transparent, var(--orange));
+  opacity: .35;
+  transform-origin: top;
+}
+.tug-knot {
+  position: absolute; left: 50%; width: 36px; height: 36px;
+  margin-left: -18px; margin-top: -18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff2c8, var(--rope) 55%, #b8944e);
+  border: 2px solid #fff6;
+  box-shadow: 0 0 16px rgba(232,213,163,.55);
+  transition: top .35s ease;
+  z-index: 2;
+  display: grid; place-items: center;
+  font-size: 14px;
+}
+.tug-label { font-size: 11px; color: var(--muted); writing-mode: vertical-rl; letter-spacing: .15em; }
+
+/* Overlays */
+.overlay {
+  position: absolute; inset: 0; z-index: 50;
+  background: rgba(4,8,18,.78);
+  backdrop-filter: blur(6px);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; text-align: center; padding: 24px;
+}
+.overlay.active { display: flex; }
+.overlay h2 { font-size: 36px; font-weight: 900; letter-spacing: .12em; }
+.overlay p { color: var(--muted); max-width: 420px; line-height: 1.5; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.btn {
+  border: none; border-radius: 14px; padding: 14px 22px;
+  font-size: 16px; font-weight: 800; cursor: pointer;
+  font-family: inherit;
+}
+.btn-primary {
+  background: linear-gradient(90deg, var(--blue), #6ec1ff);
+  color: #041018;
+}
+.btn-secondary {
+  background: rgba(255,255,255,.08);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,.18);
+}
+.btn-orange {
+  background: linear-gradient(90deg, var(--orange), #ffc078);
+  color: #1a0c00;
+}
+
+/* End screen */
+#end {
+  overflow: auto; justify-content: flex-start; padding: 60px 16px 24px;
+}
+.end-card {
+  width: min(960px, 100%);
+  background: var(--panel);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 20px;
+  padding: 20px;
+  text-align: left;
+}
+.end-card h2 {
+  text-align: center; font-size: 28px; letter-spacing: .15em; margin-bottom: 12px;
+}
+.result-banner {
+  text-align: center; font-size: 22px; font-weight: 800; margin-bottom: 16px;
+}
+.stats-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+}
+.stat-panel {
+  border-radius: 14px; padding: 14px;
+  border: 1px solid rgba(255,255,255,.1);
+}
+.stat-panel.blue { background: rgba(58,160,255,.1); }
+.stat-panel.orange { background: rgba(255,154,60,.1); }
+.stat-panel h3 { font-size: 16px; margin-bottom: 8px; }
+.stat-panel .big { font-size: 32px; font-weight: 900; }
+.stat-panel .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.review {
+  max-height: 40vh; overflow: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.08);
+}
+.review table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.review th, .review td {
+  padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.06);
+  text-align: left; vertical-align: top;
+}
+.review th { position: sticky; top: 0; background: #121a30; color: var(--muted); }
+.review .team-tag { font-weight: 700; }
+.review .team-tag.b { color: var(--blue); }
+.review .team-tag.o { color: var(--orange); }
+
+/* Portrait tip */
+@media (orientation: portrait) and (max-width: 900px) {
+  #portraitGate.active { display: flex; }
+}
+#portraitGate { display: none; z-index: 80; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">指數 <small>INDEX DUEL</small></div>
+    <div class="timer-wrap" id="timerWrap" hidden>
+      <div class="timer" id="timer">02:00</div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnSound" title="音效" aria-label="音效">🔊</button>
+      <button class="icon-btn" id="btnFs" title="全螢幕" aria-label="全螢幕">⛶</button>
+      <button class="icon-btn" id="btnPause" title="暫停" aria-label="暫停" hidden>⏸</button>
+    </div>
+  </div>
+
+  <section class="screen active" id="setup">
+    <div>
+      <div class="logo-title">指數</div>
+      <div class="logo-sub">INDEX DUEL / THE EXPONENT ARENA</div>
+    </div>
+    <div class="tagline">拉出你的指數實力！</div>
+    <div class="info-cards">
+      <div class="info-card"><strong>02:00 同步限時競賽</strong>雙方共用 120 秒賽鐘</div>
+      <div class="info-card"><strong>+10 / −5 答對得分／答錯扣分</strong>速度快又準才能拉開比數</div>
+      <div class="info-card"><strong>公平題序　同題序・選項亂序</strong>兩邊同一題序，選項各自洗牌</div>
+    </div>
+    <div class="modes">
+      <button class="mode-btn basic" data-mode="basic">
+        <div class="mode-kicker">MODE A</div>
+        <div class="mode-title">基礎熱身｜指數意義・同底相乘</div>
+        <div class="mode-desc">題型以「寫成指數」與 aᵐ×aⁿ＝aᵐ⁺ⁿ 為主，並加入少量純冪相除熱身。</div>
+      </button>
+      <button class="mode-btn challenge" data-mode="challenge">
+        <div class="mode-kicker">MODE B</div>
+        <div class="mode-title">綜合挑戰｜指數定律</div>
+        <div class="mode-desc">混合指數相乘、相除與冪的乘方；約 1 易 2 難交錯出題，挑戰整套指數律。</div>
+      </button>
+    </div>
+    <p class="start-hint">選擇模式後即開始 3–2–1 倒數</p>
+    <p class="keys-hint">鍵盤：藍隊 Q W A S　｜　橙隊 I O K L　｜　亦可用觸控／滑鼠點選<br/>適合電子白板橫向全螢幕雙人同機對戰</p>
+  </section>
+
+  <section class="screen" id="countdown">
+    <div class="cd-num" id="cdNum">3</div>
+    <div class="cd-label">準備開戰</div>
+  </section>
+
+  <section class="screen" id="play">
+    <div class="arena">
+      <div class="score-row">
+        <div class="score-box left">
+          <span>藍隊</span>
+          <span class="score-num" id="scoreL">0</span>
+          <div class="streak" id="streakL" title="連擊（僅顯示）"></div>
+        </div>
+        <div></div>
+        <div class="score-box right">
+          <span>橙隊</span>
+          <span class="score-num" id="scoreR">0</span>
+          <div class="streak" id="streakR" title="連擊（僅顯示）"></div>
+        </div>
+      </div>
+
+      <div class="team-panel blue" id="panelL">
+        <div class="q-meta"><span id="metaL">第 1 題</span><span>Q W / A S</span></div>
+        <div class="q-stem" id="stemL">—</div>
+        <div class="choices" id="choicesL"></div>
+        <div class="feedback" id="fbL"></div>
+      </div>
+
+      <div class="tug-col">
+        <div class="tug-label">藍</div>
+        <div class="tug-track" id="tugTrack">
+          <div class="tug-fill-blue" id="tugBlue"></div>
+          <div class="tug-fill-orange" id="tugOrange"></div>
+          <div class="tug-knot" id="tugKnot">⚡</div>
+        </div>
+        <div class="tug-label">橙</div>
+      </div>
+
+      <div class="team-panel orange" id="panelR">
+        <div class="q-meta"><span id="metaR">第 1 題</span><span>I O / K L</span></div>
+        <div class="q-stem" id="stemR">—</div>
+        <div class="choices" id="choicesR"></div>
+        <div class="feedback" id="fbR"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="end">
+    <div class="end-card">
+      <h2>本局戰報</h2>
+      <div class="result-banner" id="resultBanner">—</div>
+      <div class="stats-grid">
+        <div class="stat-panel blue">
+          <h3>🔵 藍隊</h3>
+          <div class="big" id="endScoreL">0</div>
+          <div class="sub" id="endAccL">答對 0／0（0%）</div>
+        </div>
+        <div class="stat-panel orange">
+          <h3>🟠 橙隊</h3>
+          <div class="big" id="endScoreR">0</div>
+          <div class="sub" id="endAccR">答對 0／0（0%）</div>
+        </div>
+      </div>
+      <h3 style="margin:8px 0;font-size:15px;color:var(--muted);">錯題重溫</h3>
+      <div class="review" id="reviewBox">
+        <table>
+          <thead><tr><th>隊</th><th>題目</th><th>你的答案</th><th>正解</th><th>說明</th></tr></thead>
+          <tbody id="reviewBody"></tbody>
+        </table>
+      </div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn btn-primary" id="btnAgain">再來一局</button>
+        <button class="btn btn-secondary" id="btnSetup">返回設定</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="overlay" id="pauseOv">
+    <h2>暫停</h2>
+    <p>時間已凍結。按繼續或空白鍵／P 鍵恢復比賽。</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnResume">繼續</button>
+      <button class="btn btn-secondary" id="btnQuit">返回設定</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="portraitGate">
+    <h2>請旋轉裝置</h2>
+    <p>本遊戲為橫向雙人對戰設計。請將平板／螢幕轉為橫向，以獲得最佳電子白板體驗。</p>
+  </div>
+</div>
+
+<script>
+const BANK = [{"id": "t1b01", "level": "basic", "type": 1, "label": "指數記數", "stem": "z×z×z×z", "choices": ["z⁴", "z³", "4z", "4z¹"], "answer": "z⁴", "explain": "相同底數連乘，指數為相乘次數：z⁴"}, {"id": "t1b02", "level": "basic", "type": 1, "label": "指數記數", "stem": "a×a×a", "choices": ["a³", "3a", "a²", "3a¹"], "answer": "a³", "explain": "a 連乘 3 次 → a³"}, {"id": "t1b03", "level": "basic", "type": 1, "label": "指數記數", "stem": "m×m×m×m×m", "choices": ["m⁵", "5m", "m⁴", "m⁶"], "answer": "m⁵", "explain": "m 連乘 5 次 → m⁵"}, {"id": "t1b04", "level": "basic", "type": 1, "label": "指數記數", "stem": "2×2×k×k×k", "choices": ["4k³", "2k³", "4k⁵", "2k⁵"], "answer": "4k³", "explain": "2×2=4，k×k×k=k³ → 4k³"}, {"id": "t1b05", "level": "basic", "type": 1, "label": "指數記數", "stem": "x×x×y×y×y×y", "choices": ["x²y⁴", "x²y²", "2x·4y", "xy⁶"], "answer": "x²y⁴", "explain": "x 兩次、y 四次 → x²y⁴"}, {"id": "t1b06", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "3²×3³", "choices": ["3⁵", "3⁶", "9⁵", "243"], "answer": "3⁵", "explain": "同底相乘：指數相加 2+3=5 → 3⁵"}, {"id": "t1b07", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "5⁴×5²", "choices": ["5⁶", "5⁸", "25⁶", "5²"], "answer": "5⁶", "explain": "4+2=6 → 5⁶"}, {"id": "t1b08", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "2⁷×2³", "choices": ["2¹⁰", "2²¹", "2⁴", "4¹⁰"], "answer": "2¹⁰", "explain": "7+3=10 → 2¹⁰"}, {"id": "t1b09", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "7¹×7⁸", "choices": ["7⁹", "7⁸", "7⁷", "56"], "answer": "7⁹", "explain": "1+8=9 → 7⁹"}, {"id": "t1b10", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "m⁴×m", "choices": ["m⁵", "m⁴", "m⁸", "4m"], "answer": "m⁵", "explain": "m = m¹，4+1=5 → m⁵"}, {"id": "t1b11", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "q³×q⁸", "choices": ["q¹¹", "q²⁴", "q⁵", "q⁸"], "answer": "q¹¹", "explain": "3+8=11 → q¹¹"}, {"id": "t1b12", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "n⁶×n⁶", "choices": ["n¹²", "n³⁶", "n⁶", "2n⁶"], "answer": "n¹²", "explain": "6+6=12 → n¹²"}, {"id": "t1b13", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "t⁹×t²", "choices": ["t¹¹", "t¹⁸", "t⁷", "t⁹²"], "answer": "t¹¹", "explain": "9+2=11 → t¹¹"}, {"id": "t1b14", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "12⁵×12¹³", "choices": ["12¹⁸", "12⁶⁵", "144¹⁸", "12⁸"], "answer": "12¹⁸", "explain": "5+13=18 → 12¹⁸"}, {"id": "t1b15", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "4³×4⁵", "choices": ["4⁸", "4¹⁵", "16⁸", "4²"], "answer": "4⁸", "explain": "3+5=8 → 4⁸"}, {"id": "t1a01", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "c¹⁰×(−c⁴)", "choices": ["−c¹⁴", "c¹⁴", "−c⁴⁰", "−c⁶"], "answer": "−c¹⁴", "explain": "指數相加 10+4=14；正×負=負 → −c¹⁴"}, {"id": "t1a02", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "b³×3b²", "choices": ["3b⁵", "3b⁶", "b⁵", "3b¹"], "answer": "3b⁵", "explain": "係數 1×3=3；指數 3+2=5 → 3b⁵"}, {"id": "t1a03", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(5x⁴)(3x³)", "choices": ["15x⁷", "15x¹²", "8x⁷", "15x¹"], "answer": "15x⁷", "explain": "5×3=15；4+3=7 → 15x⁷"}, {"id": "t1a04", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "4d¹⁰×(−5d⁵)", "choices": ["−20d¹⁵", "−20d⁵⁰", "20d¹⁵", "−9d¹⁵"], "answer": "−20d¹⁵", "explain": "4×(−5)=−20；10+5=15 → −20d¹⁵"}, {"id": "t1a05", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "2x⁸×(−3)×(−x⁹)", "choices": ["6x¹⁷", "−6x¹⁷", "6x⁷²", "−6x¹"], "answer": "6x¹⁷", "explain": "2×(−3)×(−1)=6；8+9=17 → 6x¹⁷"}, {"id": "t1a06", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "5h³×4h⁴×3h⁵", "choices": ["60h¹²", "60h⁶⁰", "12h¹²", "60h³"], "answer": "60h¹²", "explain": "5×4×3=60；3+4+5=12 → 60h¹²"}, {"id": "t1a07", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−5h²k)(6hk³)", "choices": ["−30h³k⁴", "−30h²k³", "30h³k⁴", "−30hk⁴"], "answer": "−30h³k⁴", "explain": "(−5)×6=−30；h：2+1=3；k：1+3=4"}, {"id": "t1a08", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−2a⁵)(−4a³)", "choices": ["8a⁸", "−8a⁸", "8a¹⁵", "6a⁸"], "answer": "8a⁸", "explain": "負×負=正；5+3=8 → 8a⁸"}, {"id": "t1a09", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "6y²×(−y⁷)", "choices": ["−6y⁹", "−6y¹⁴", "6y⁹", "−y⁹"], "answer": "−6y⁹", "explain": "6×(−1)=−6；2+7=9 → −6y⁹"}, {"id": "t1a10", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−3p⁴)(5p⁶)", "choices": ["−15p¹⁰", "−15p²⁴", "15p¹⁰", "−8p¹⁰"], "answer": "−15p¹⁰", "explain": "(−3)×5=−15；4+6=10 → −15p¹⁰"}, {"id": "t1a11", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(x²y)(xy³)", "choices": ["x³y⁴", "x²y³", "x³y³", "xy⁶"], "answer": "x³y⁴", "explain": "x：2+1=3；y：1+3=4 → x³y⁴"}, {"id": "t1a12", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "2a³b×3ab⁴", "choices": ["6a⁴b⁵", "6a³b⁴", "5a⁴b⁵", "6a⁴b"], "answer": "6a⁴b⁵", "explain": "2×3=6；a：3+1；b：1+4 → 6a⁴b⁵"}, {"id": "t1a13", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−4m²n)(−3m⁵n²)", "choices": ["12m⁷n³", "−12m⁷n³", "12m¹⁰n²", "7m⁷n³"], "answer": "12m⁷n³", "explain": "負×負=正；m：2+5；n：1+2"}, {"id": "t1a14", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "7s⁵×s⁰", "choices": ["7s⁵", "7", "7s⁰", "s⁵"], "answer": "7s⁵", "explain": "任何非零底 s⁰=1；5+0=5 → 7s⁵"}, {"id": "t1a15", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−2³)×(−2²)", "choices": ["(−2)⁵", "−2⁵", "(−2)⁶", "−32"], "answer": "(−2)⁵", "explain": "同底 (−2)：3+2=5 → (−2)⁵"}, {"id": "t1a16", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "3x²×5x⁴×2x", "choices": ["30x⁷", "30x⁸", "10x⁷", "30x⁶"], "answer": "30x⁷", "explain": "3×5×2=30；2+4+1=7 → 30x⁷"}, {"id": "t1a17", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−u⁸)×u³", "choices": ["−u¹¹", "u¹¹", "−u²⁴", "−u⁵"], "answer": "−u¹¹", "explain": "負號保留；8+3=11 → −u¹¹"}, {"id": "t1a18", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(ab²)(ab³)", "choices": ["(ab)⁵", "a²b³", "(ab)⁶", "a⁵b⁵"], "answer": "(ab)⁵", "explain": "同底 ab：2+3=5 → (ab)⁵"}, {"id": "t1a19", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "−2x³×4x⁵", "choices": ["−8x⁸", "−8x¹⁵", "8x⁸", "−6x⁸"], "answer": "−8x⁸", "explain": "(−2)×4=−8；3+5=8 → −8x⁸"}, {"id": "t1a20", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(9k⁶)(k²)", "choices": ["9k⁸", "9k¹²", "k⁸", "9k⁴"], "answer": "9k⁸", "explain": "9×1=9；6+2=8 → 9k⁸"}, {"id": "t1a21", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−5²)×(−5⁴)", "choices": ["(−5)⁶", "−5⁶", "(−5)⁸", "15625"], "answer": "(−5)⁶", "explain": "同底 (−5)：2+4=6"}, {"id": "t1a22", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "2r³s²×5r⁴s", "choices": ["10r⁷s³", "10r¹²s²", "7r⁷s³", "10r⁷s"], "answer": "10r⁷s³", "explain": "2×5=10；r：3+4；s：2+1"}, {"id": "t1a23", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(−6w⁴)(2w⁰)", "choices": ["−12w⁴", "−12", "−12w⁰", "−8w⁴"], "answer": "−12w⁴", "explain": "w⁰=1；4+0=4 → −12w⁴"}, {"id": "t1a24", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "(x⁵y²)(x³y⁷)", "choices": ["x⁸y⁹", "x¹⁵y¹⁴", "x⁸y⁵", "xy¹⁷"], "answer": "x⁸y⁹", "explain": "x：5+3=8；y：2+7=9"}, {"id": "t1a25", "level": "advanced", "type": 1, "label": "同底數冪相乘", "stem": "4×(−3)×z⁵×z²", "choices": ["−12z⁷", "−12z¹⁰", "12z⁷", "−7z⁷"], "answer": "−12z⁷", "explain": "4×(−3)=−12；5+2=7"}, {"id": "t2b01", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "7¹²÷7⁹", "choices": ["7³", "7²¹", "7⁴", "7¹⁰⁸"], "answer": "7³", "explain": "同底相除：指數相減 12−9=3 → 7³"}, {"id": "t2b02", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "2¹⁰÷2³", "choices": ["2⁷", "2¹³", "2³⁰", "2³"], "answer": "2⁷", "explain": "10−3=7 → 2⁷"}, {"id": "t2b03", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "5⁸/5²", "choices": ["5⁶", "5⁴", "5¹⁶", "5¹⁰"], "answer": "5⁶", "explain": "8−2=6 → 5⁶"}, {"id": "t2b04", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "w¹⁹/w¹³", "choices": ["w⁶", "w³²", "w⁷", "w¹³"], "answer": "w⁶", "explain": "19−13=6 → w⁶"}, {"id": "t2b05", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "a⁹÷a⁴", "choices": ["a⁵", "a¹³", "a³⁶", "a⁴"], "answer": "a⁵", "explain": "9−4=5 → a⁵"}, {"id": "t2b06", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "3¹¹÷3¹¹", "choices": ["1", "0", "3²²", "3"], "answer": "1", "explain": "指數相同相除得 1（即 3⁰）"}, {"id": "t2b07", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "k¹⁵÷k⁷", "choices": ["k⁸", "k²²", "k¹⁰⁵", "k⁷"], "answer": "k⁸", "explain": "15−7=8 → k⁸"}, {"id": "t2b08", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "9⁶/9¹", "choices": ["9⁵", "9⁶", "9⁷", "9"], "answer": "9⁵", "explain": "6−1=5 → 9⁵"}, {"id": "t2b09", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "p⁸÷p", "choices": ["p⁷", "p⁸", "p⁹", "8p"], "answer": "p⁷", "explain": "p＝p¹；8−1=7 → p⁷"}, {"id": "t2b10", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "4⁹÷4⁵", "choices": ["4⁴", "4¹⁴", "4⁴⁵", "16⁴"], "answer": "4⁴", "explain": "9−5=4 → 4⁴"}, {"id": "t2b11", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "b¹⁴/b¹⁰", "choices": ["b⁴", "b²⁴", "b¹⁴⁰", "b⁵"], "answer": "b⁴", "explain": "14−10=4 → b⁴"}, {"id": "t2b12", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "6⁷÷6²", "choices": ["6⁵", "6⁹", "6¹⁴", "36⁵"], "answer": "6⁵", "explain": "7−2=5 → 6⁵"}, {"id": "t2b13", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "x²⁰÷x¹²", "choices": ["x⁸", "x³²", "x²⁴⁰", "x¹²"], "answer": "x⁸", "explain": "20−12=8 → x⁸"}, {"id": "t2b14", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "8⁵÷8⁴", "choices": ["8", "8⁹", "1", "8²⁰"], "answer": "8", "explain": "5−4=1 → 8¹＝8"}, {"id": "t2b15", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "m⁶÷m²", "choices": ["m⁴", "m⁸", "m³", "m¹²"], "answer": "m⁴", "explain": "6−2=4 → m⁴"}, {"id": "t2a01", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "r¹⁴÷(−r¹¹)", "choices": ["−r³", "r³", "−r²⁵", "−r¹⁵⁴"], "answer": "−r³", "explain": "正÷負＝負；14−11=3 → −r³"}, {"id": "t2a02", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "k²/(4k⁹)", "choices": ["1/(4k⁷)", "4k⁷", "1/(4k¹¹)", "k⁷/4"], "answer": "1/(4k⁷)", "explain": "係數 1/4；指數 2−9=−7 → 1/(4k⁷)"}, {"id": "t2a03", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "4x¹⁰÷12x⁶", "choices": ["(1/3)x⁴", "3x⁴", "(1/3)x¹⁶", "(1/3)x⁶"], "answer": "(1/3)x⁴", "explain": "4/12=1/3；10−6=4 → (1/3)x⁴"}, {"id": "t2a04", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "8p⁷÷(−12p³)", "choices": ["−(2/3)p⁴", "(2/3)p⁴", "−(2/3)p¹⁰", "−(8/12)p⁴"], "answer": "−(2/3)p⁴", "explain": "8/−12=−2/3；7−3=4"}, {"id": "t2a05", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(−21n⁹)/(−7n¹⁵)", "choices": ["3/n⁶", "3n⁶", "−3/n⁶", "3/n²⁴"], "answer": "3/n⁶", "explain": "負÷負＝正；21/7=3；9−15=−6 → 3/n⁶"}, {"id": "t2a06", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(12a⁷b⁴)/(36a²b¹⁰)", "choices": ["a⁵/(3b⁶)", "3a⁵/b⁶", "a⁵b⁶/3", "a⁹/(3b¹⁴)"], "answer": "a⁵/(3b⁶)", "explain": "12/36=1/3；a：7−2；b：4−10"}, {"id": "t2a07", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "15y⁸÷5y³", "choices": ["3y⁵", "3y¹¹", "10y⁵", "3y²⁴"], "answer": "3y⁵", "explain": "15/5=3；8−3=5 → 3y⁵"}, {"id": "t2a08", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(−18m⁹)÷6m⁴", "choices": ["−3m⁵", "−3m¹³", "3m⁵", "−12m⁵"], "answer": "−3m⁵", "explain": "(−18)/6=−3；9−4=5"}, {"id": "t2a09", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "9c⁵÷(−3c⁸)", "choices": ["−3/c³", "−3c³", "3/c³", "−3/c¹³"], "answer": "−3/c³", "explain": "9/−3=−3；5−8=−3 → −3/c³"}, {"id": "t2a10", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(10x⁶y²)/(2x²y⁵)", "choices": ["5x⁴/y³", "5x⁴y³", "5x⁸/y⁷", "x⁴/(5y³)"], "answer": "5x⁴/y³", "explain": "10/2=5；x：6−2；y：2−5"}, {"id": "t2a11", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "t³÷(−t⁷)", "choices": ["−1/t⁴", "−t⁴", "1/t⁴", "−1/t¹⁰"], "answer": "−1/t⁴", "explain": "正÷負＝負；3−7=−4 → −1/t⁴"}, {"id": "t2a12", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "24d¹¹÷8d⁵", "choices": ["3d⁶", "3d¹⁶", "16d⁶", "3d⁵⁵"], "answer": "3d⁶", "explain": "24/8=3；11−5=6"}, {"id": "t2a13", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(−16g⁸)/(−4g²)", "choices": ["4g⁶", "−4g⁶", "4g¹⁰", "12g⁶"], "answer": "4g⁶", "explain": "負÷負＝正；16/4=4；8−2=6"}, {"id": "t2a14", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(6a⁴b)/(18a⁷b³)", "choices": ["1/(3a³b²)", "3a³b²", "1/(3a¹¹b⁴)", "a³b²/3"], "answer": "1/(3a³b²)", "explain": "6/18=1/3；a：4−7；b：1−3"}, {"id": "t2a15", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "5h¹²÷25h⁴", "choices": ["(1/5)h⁸", "5h⁸", "(1/5)h¹⁶", "(1/5)h³"], "answer": "(1/5)h⁸", "explain": "5/25=1/5；12−4=8"}, {"id": "t2a16", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(−27x⁵)÷9x⁹", "choices": ["−3/x⁴", "−3x⁴", "3/x⁴", "−3/x¹⁴"], "answer": "−3/x⁴", "explain": "(−27)/9=−3；5−9=−4"}, {"id": "t2a17", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(14s³t⁸)/(21s⁶t²)", "choices": ["2t⁶/(3s³)", "2s³t⁶/3", "2t⁶/(3s⁹)", "(2/3)s³t⁶"], "answer": "2t⁶/(3s³)", "explain": "14/21=2/3；s：3−6；t：8−2"}, {"id": "t2a18", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "u¹⁰÷(5u⁴)", "choices": ["u⁶/5", "5u⁶", "u⁶", "u¹⁴/5"], "answer": "u⁶/5", "explain": "係數 1/5；10−4=6"}, {"id": "t2a19", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "36v⁹÷(−9v⁹)", "choices": ["−4", "4", "−4v⁰", "0"], "answer": "−4", "explain": "36/−9=−4；指數相同 → −4"}, {"id": "t2a20", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(8x²y⁵)/(2xy)", "choices": ["4xy⁴", "4x²y⁵", "4x³y⁶", "6xy⁴"], "answer": "4xy⁴", "explain": "8/2=4；x：2−1；y：5−1"}, {"id": "t3b01", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(3⁵)⁴", "choices": ["3²⁰", "3⁹", "3⁵⁴", "12⁵"], "answer": "3²⁰", "explain": "冪的乘方：指數相乘 5×4=20 → 3²⁰"}, {"id": "t3b02", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(b³)⁷", "choices": ["b²¹", "b¹⁰", "b³⁷", "b³"], "answer": "b²¹", "explain": "3×7=21 → b²¹"}, {"id": "t3b03", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(2⁴)³", "choices": ["2¹²", "2⁷", "2⁶⁴", "4096"], "answer": "2¹²", "explain": "4×3=12 → 2¹²"}, {"id": "t3b04", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(x⁶)²", "choices": ["x¹²", "x⁸", "x³⁶", "x⁴"], "answer": "x¹²", "explain": "6×2=12 → x¹²"}, {"id": "t3b05", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(5²)⁵", "choices": ["5¹⁰", "5⁷", "5³²", "25⁵"], "answer": "5¹⁰", "explain": "2×5=10 → 5¹⁰"}, {"id": "t3b06", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(n⁸)³", "choices": ["n²⁴", "n¹¹", "n⁵¹²", "n⁵"], "answer": "n²⁴", "explain": "8×3=24 → n²⁴"}, {"id": "t3b07", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(7³)²", "choices": ["7⁶", "7⁵", "7⁹", "49²"], "answer": "7⁶", "explain": "3×2=6 → 7⁶"}, {"id": "t3b08", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(y¹)⁹", "choices": ["y⁹", "y", "y¹⁰", "9y"], "answer": "y⁹", "explain": "1×9=9 → y⁹"}, {"id": "t3b09", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(4⁶)²", "choices": ["4¹²", "4⁸", "4³⁶", "16⁶"], "answer": "4¹²", "explain": "6×2=12 → 4¹²"}, {"id": "t3b10", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(a⁵)⁵", "choices": ["a²⁵", "a¹⁰", "a⁵⁵", "a¹"], "answer": "a²⁵", "explain": "5×5=25 → a²⁵"}, {"id": "t3a01", "level": "advanced", "type": 3, "label": "冪的乘方", "stem": "−(7⁴)⁶", "choices": ["−7²⁴", "7²⁴", "−7¹⁰", "−7⁴⁶"], "answer": "−7²⁴", "explain": "先 (7⁴)⁶=7²⁴，最外負號保留 → −7²⁴"}, {"id": "t3a02", "level": "advanced", "type": 3, "label": "冪的乘方", "stem": "3(k⁴)⁷", "choices": ["3k²⁸", "3k¹¹", "k²⁸", "3k⁴⁷"], "answer": "3k²⁸", "explain": "4×7=28；係數 3 不變 → 3k²⁸"}, {"id": "t3a03", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(d⁸÷d²)³", "choices": ["d¹⁸", "d⁶", "d²⁴", "d¹⁰"], "answer": "d¹⁸", "explain": "先 8−2=6，再 6×3=18 → d¹⁸"}, {"id": "t3a04", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "q³⁶×(q²)⁴", "choices": ["q⁴⁴", "q⁴⁰", "q²⁸⁸", "q³⁸"], "answer": "q⁴⁴", "explain": "(q²)⁴=q⁸；36+8=44 → q⁴⁴"}, {"id": "t3a05", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(x³)²/(4x⁵)", "choices": ["x/4", "1/(4x)", "x⁶/4", "x¹/4x⁵"], "answer": "x/4", "explain": "(x³)²=x⁶；x⁶/(4x⁵)=x/4"}, {"id": "t3a06", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(−3x²y⁶)³", "choices": ["−27x⁶y¹⁸", "−27x⁵y⁹", "27x⁶y¹⁸", "−9x⁶y¹⁸"], "answer": "−27x⁶y¹⁸", "explain": "(−3)³=−27；x：2×3；y：6×3"}, {"id": "t3a07", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(−2y³)⁴×(2y)²", "choices": ["64y¹⁴", "−64y¹⁴", "16y¹⁴", "64y¹²"], "answer": "64y¹⁴", "explain": "(−2)⁴=16、y¹²；2²=4、y²；16×4=64，y¹⁴"}, {"id": "t3a08", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(a⁵)²×a³", "choices": ["a¹³", "a¹⁰", "a³⁰", "a⁷"], "answer": "a¹³", "explain": "(a⁵)²=a¹⁰；10+3=13"}, {"id": "t3a09", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(m⁴n²)³", "choices": ["m¹²n⁶", "m⁷n⁵", "m¹²n²", "mn⁶"], "answer": "m¹²n⁶", "explain": "各指數×3：4×3、2×3"}, {"id": "t3a10", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "2(x³)⁴÷x⁵", "choices": ["2x⁷", "2x¹²", "2x¹⁷", "x⁷"], "answer": "2x⁷", "explain": "(x³)⁴=x¹²；12−5=7；係數 2"}, {"id": "t3a11", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(−5³)²", "choices": ["5⁶", "−5⁶", "5⁵", "−5⁹"], "answer": "5⁶", "explain": "(−5³)²＝(−1)²·5⁶＝5⁶"}, {"id": "t3a12", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(2³×2²)²", "choices": ["2¹⁰", "2¹²", "2⁷", "4⁵"], "answer": "2¹⁰", "explain": "先 3+2=5，再 5×2=10 → 2¹⁰"}, {"id": "t3a13", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(p⁹÷p³)²", "choices": ["p¹²", "p⁶", "p¹⁸", "p³"], "answer": "p¹²", "explain": "先 9−3=6，再 6×2=12"}, {"id": "t3a14", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "r²×(r⁵)³", "choices": ["r¹⁷", "r¹⁵", "r³⁰", "r¹⁰"], "answer": "r¹⁷", "explain": "(r⁵)³=r¹⁵；2+15=17"}, {"id": "t3a15", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(4x²)³", "choices": ["64x⁶", "12x⁶", "64x⁵", "4x⁶"], "answer": "64x⁶", "explain": "4³=64；2×3=6 → 64x⁶"}, {"id": "t3a16", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(−2a⁴)³", "choices": ["−8a¹²", "8a¹²", "−8a⁷", "−6a¹²"], "answer": "−8a¹²", "explain": "(−2)³=−8；4×3=12"}, {"id": "t3a17", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(x²/y³)⁴", "choices": ["x⁸/y¹²", "x⁶/y⁷", "x⁸/y³", "x²/y¹²"], "answer": "x⁸/y¹²", "explain": "分子分母指數各×4"}, {"id": "t3a18", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "5(t²)³×t⁴", "choices": ["5t¹⁰", "5t⁹", "5t²⁴", "t¹⁰"], "answer": "5t¹⁰", "explain": "(t²)³=t⁶；6+4=10；×5"}, {"id": "t3a19", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(3²)³×3⁴", "choices": ["3¹⁰", "3¹³", "3²⁴", "3⁹"], "answer": "3¹⁰", "explain": "(3²)³=3⁶；6+4=10"}, {"id": "t3a20", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(−5y²)²×3y", "choices": ["75y⁵", "−75y⁵", "25y⁵", "75y⁴"], "answer": "75y⁵", "explain": "(−5)²=25、y⁴；×3y → 75y⁵"}, {"id": "t3a21", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(a⁷b³)²÷a⁵b", "choices": ["a⁹b⁵", "a⁹b⁶", "a¹⁴b⁶", "a⁹b"], "answer": "a⁹b⁵", "explain": "( )² → a¹⁴b⁶；再 ÷a⁵b → a⁹b⁵"}, {"id": "t3a22", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(2⁵÷2²)³", "choices": ["2⁹", "2³", "2¹⁵", "2⁶"], "answer": "2⁹", "explain": "先 5−2=3，再 3×3=9"}, {"id": "t3a23", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "−(x²)⁵", "choices": ["−x¹⁰", "x¹⁰", "−x⁷", "−x²⁵"], "answer": "−x¹⁰", "explain": "(x²)⁵=x¹⁰，負號在外 → −x¹⁰"}, {"id": "t3a24", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(3m³n)²", "choices": ["9m⁶n²", "9m⁵n", "6m⁶n²", "9m⁶n"], "answer": "9m⁶n²", "explain": "3²=9；m：3×2；n：1×2"}, {"id": "t3a25", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "w⁸÷(w²)³", "choices": ["w²", "w⁶", "w⁵", "1"], "answer": "w²", "explain": "(w²)³=w⁶；8−6=2 → w²"}, {"id": "t1bx01", "level": "basic", "type": 1, "label": "指數記數", "stem": "b×b", "choices": ["b²", "2b", "b¹", "b+b"], "answer": "b²", "explain": "b 連乘 2 次 → b²"}, {"id": "t1bx02", "level": "basic", "type": 1, "label": "指數記數", "stem": "y×y×y×y", "choices": ["y⁴", "3y×y", "y³", "4y"], "answer": "y⁴", "explain": "寫成 y×y×y×y → y⁴"}, {"id": "t1bx03", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "10³×10⁵", "choices": ["10⁸", "10¹⁵", "100⁸", "10²"], "answer": "10⁸", "explain": "3+5=8 → 10⁸"}, {"id": "t1bx04", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "s¹×s¹×s¹", "choices": ["s³", "3s", "s¹", "s²"], "answer": "s³", "explain": "1+1+1=3 → s³"}, {"id": "t1bx05", "level": "basic", "type": 1, "label": "同底數冪相乘", "stem": "e⁴×e⁰", "choices": ["e⁴", "1", "e⁰", "0"], "answer": "e⁴", "explain": "e⁰=1；4+0=4 → e⁴"}, {"id": "t2x01", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "z¹⁶÷z⁹", "choices": ["z⁷", "z²⁵", "z¹⁴⁴", "z⁹"], "answer": "z⁷", "explain": "16−9=7 → z⁷"}, {"id": "t2x02", "level": "basic", "type": 2, "label": "同底數冪相除", "stem": "11⁸/11³", "choices": ["11⁵", "11¹¹", "11²⁴", "11³"], "answer": "11⁵", "explain": "8−3=5 → 11⁵"}, {"id": "t2x03", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "20f⁹÷4f³", "choices": ["5f⁶", "5f¹²", "16f⁶", "5f³"], "answer": "5f⁶", "explain": "20/4=5；9−3=6"}, {"id": "t2x04", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(−8j⁶)÷2j²", "choices": ["−4j⁴", "−4j⁸", "4j⁴", "−6j⁴"], "answer": "−4j⁴", "explain": "(−8)/2=−4；6−2=4"}, {"id": "t2x05", "level": "advanced", "type": 2, "label": "同底數冪相除", "stem": "(9x⁴y⁷)/(3x⁴y²)", "choices": ["3y⁵", "3x⁰y⁵", "3y⁹", "6y⁵"], "answer": "3y⁵", "explain": "9/3=3；x 相消；y：7−2=5"}, {"id": "t3x01", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(c⁴)⁴", "choices": ["c¹⁶", "c⁸", "c⁴⁴", "c¹"], "answer": "c¹⁶", "explain": "4×4=16 → c¹⁶"}, {"id": "t3x02", "level": "basic", "type": 3, "label": "冪的乘方", "stem": "(6¹)⁵", "choices": ["6⁵", "6", "30", "6⁶"], "answer": "6⁵", "explain": "1×5=5 → 6⁵"}, {"id": "t3x03", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(h³÷h)⁴", "choices": ["h⁸", "h²", "h¹²", "h⁴"], "answer": "h⁸", "explain": "先 3−1=2，再 2×4=8 → h⁸"}, {"id": "t3x04", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(2x⁵)²÷4x³", "choices": ["x⁷", "4x⁷", "x¹⁰", "x²"], "answer": "x⁷", "explain": "(2x⁵)²=4x¹⁰；4x¹⁰/(4x³)=x⁷"}, {"id": "t3x05", "level": "advanced", "type": 3, "label": "綜合指數律", "stem": "(−3²)³", "choices": ["(−3)⁶", "−3⁶", "(−3)⁵", "729"], "answer": "(−3)⁶", "explain": "同底 (−3)：2×3=6"}];
+
+const LEFT_KEYS = { q:0, w:1, a:2, s:3 };
+const RIGHT_KEYS = { i:0, o:1, k:2, l:3 };
+const LEFT_CAPS = ["Q","W","A","S"];
+const RIGHT_CAPS = ["I","O","K","L"];
+const MATCH_MS = 120000;
+const FEEDBACK_MS = 1700;
+const STREAK_MAX = 5;
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  mode: null,
+  phase: "setup", // setup | countdown | play | pause | end
+  deck: [],
+  sound: true,
+  pausedAt: null,
+  remainMs: MATCH_MS,
+  timerId: null,
+  cdId: null,
+  lastMode: null,
+  L: sideState(),
+  R: sideState(),
+};
+
+function sideState() {
+  return {
+    idx: 0,
+    score: 0,
+    streak: 0,
+    maxStreak: 0,
+    correct: 0,
+    attempted: 0,
+    locked: false,
+    choices: [],
+    wrongs: [],
+    fbTimer: null,
+  };
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildDeck(mode) {
+  const basicPool = BANK.filter(q => {
+    if (mode === "basic") {
+      // type1 all basic + easy type2 pure powers (basic)
+      if (q.level !== "basic") return false;
+      return q.type === 1 || q.type === 2;
+    }
+    return true;
+  });
+
+  if (mode === "basic") {
+    return shuffle(basicPool);
+  }
+
+  // challenge: prefer ~1 basic then 2 advanced pattern
+  const basics = shuffle(BANK.filter(q => q.level === "basic"));
+  const advs = shuffle(BANK.filter(q => q.level === "advanced"));
+  const deck = [];
+  let bi = 0, ai = 0;
+  while (deck.length < 60 && (bi < basics.length || ai < advs.length)) {
+    if (bi < basics.length) deck.push(basics[bi++]);
+    if (ai < advs.length) deck.push(advs[ai++]);
+    if (ai < advs.length) deck.push(advs[ai++]);
+  }
+  // append leftovers if needed
+  while (bi < basics.length) deck.push(basics[bi++]);
+  while (ai < advs.length) deck.push(advs[ai++]);
+  return deck;
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+
+function fmtTime(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2,"0") + ":" + String(r).padStart(2,"0");
+}
+
+function beep(ok) {
+  if (!state.sound) return;
+  try {
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = "sine";
+    o.frequency.value = ok ? 880 : 220;
+    g.gain.value = 0.04;
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (ok ? 0.12 : 0.18));
+    o.stop(ctx.currentTime + 0.2);
+  } catch (e) {}
+}
+
+function renderStreak(el, n, color) {
+  el.innerHTML = "";
+  for (let i = 0; i < STREAK_MAX; i++) {
+    const d = document.createElement("div");
+    d.className = "streak-pip" + (i < n ? " on " + color : "");
+    el.appendChild(d);
+  }
+}
+
+function updateScores() {
+  $("scoreL").textContent = state.L.score;
+  $("scoreR").textContent = state.R.score;
+  renderStreak($("streakL"), state.L.streak, "blue");
+  renderStreak($("streakR"), state.R.streak, "orange");
+  updateTug();
+}
+
+function updateTug() {
+  const diff = state.L.score - state.R.score;
+  // map score diff to knot position: 50% center; clamp ±40%
+  const clamped = Math.max(-40, Math.min(40, diff * 1.2));
+  const topPct = 50 - clamped;
+  $("tugKnot").style.top = topPct + "%";
+}
+
+function currentQ(side) {
+  const S = state[side];
+  if (S.idx >= state.deck.length) return null;
+  return state.deck[S.idx];
+}
+
+function renderSide(side) {
+  const S = state[side];
+  const q = currentQ(side);
+  const meta = side === "L" ? $("metaL") : $("metaR");
+  const stem = side === "L" ? $("stemL") : $("stemR");
+  const box = side === "L" ? $("choicesL") : $("choicesR");
+  const fb = side === "L" ? $("fbL") : $("fbR");
+  const caps = side === "L" ? LEFT_CAPS : RIGHT_CAPS;
+
+  fb.className = "feedback";
+  fb.textContent = "";
+
+  if (!q) {
+    meta.textContent = "題庫已答完";
+    stem.textContent = "等待對手／終場結算…";
+    box.innerHTML = "";
+    S.locked = true;
+    return;
+  }
+
+  meta.textContent = `第 ${S.idx + 1} 題 · ${q.label}`;
+  stem.textContent = q.stem;
+  S.choices = shuffle(q.choices);
+  S.locked = false;
+  box.innerHTML = "";
+  S.choices.forEach((c, i) => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.type = "button";
+    btn.innerHTML = `<span class="keycap">${caps[i]}</span><span>${escapeHtml(c)}</span>`;
+    btn.addEventListener("click", () => answer(side, i));
+    box.appendChild(btn);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+
+function answer(side, choiceIdx) {
+  if (state.phase !== "play") return;
+  const S = state[side];
+  if (S.locked) return;
+  const q = currentQ(side);
+  if (!q) return;
+
+  S.locked = true;
+  S.attempted++;
+  const picked = S.choices[choiceIdx];
+  const ok = picked === q.answer;
+  const box = side === "L" ? $("choicesL") : $("choicesR");
+  const fb = side === "L" ? $("fbL") : $("fbR");
+  [...box.children].forEach((btn, i) => {
+    btn.classList.add("disabled");
+    if (S.choices[i] === q.answer) btn.classList.add("correct");
+    if (i === choiceIdx && !ok) btn.classList.add("wrong");
+  });
+
+  if (ok) {
+    S.score += 10;
+    S.correct++;
+    S.streak = Math.min(STREAK_MAX, S.streak + 1);
+    S.maxStreak = Math.max(S.maxStreak, S.streak);
+    fb.textContent = "✓ +10　" + q.explain;
+    fb.className = "feedback show ok";
+    beep(true);
+  } else {
+    S.score -= 5;
+    S.streak = 0;
+    fb.textContent = "✗ −5　" + q.explain;
+    fb.className = "feedback show bad";
+    S.wrongs.push({
+      stem: q.stem,
+      label: q.label,
+      chosen: picked,
+      answer: q.answer,
+      explain: q.explain,
+      n: S.idx + 1,
+    });
+    beep(false);
+  }
+  updateScores();
+
+  clearTimeout(S.fbTimer);
+  S.fbTimer = setTimeout(() => {
+    if (state.phase !== "play" && state.phase !== "pause") return;
+    S.idx++;
+    renderSide(side);
+  }, FEEDBACK_MS);
+}
+
+function startCountdown(mode) {
+  state.mode = mode;
+  state.lastMode = mode;
+  state.deck = buildDeck(mode);
+  state.L = sideState();
+  state.R = sideState();
+  state.remainMs = MATCH_MS;
+  state.phase = "countdown";
+  $("timerWrap").hidden = true;
+  $("btnPause").hidden = true;
+  showScreen("countdown");
+  let n = 3;
+  $("cdNum").textContent = String(n);
+  clearInterval(state.cdId);
+  state.cdId = setInterval(() => {
+    n--;
+    if (n <= 0) {
+      clearInterval(state.cdId);
+      $("cdNum").textContent = "GO";
+      setTimeout(startMatch, 450);
+    } else {
+      $("cdNum").textContent = String(n);
+      // retrigger animation
+      const el = $("cdNum");
+      el.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "";
+    }
+  }, 900);
+}
+
+function startMatch() {
+  state.phase = "play";
+  showScreen("play");
+  $("timerWrap").hidden = false;
+  $("btnPause").hidden = false;
+  updateScores();
+  renderSide("L");
+  renderSide("R");
+  state.remainMs = MATCH_MS;
+  state._endAt = performance.now() + state.remainMs;
+  $("timer").textContent = fmtTime(state.remainMs);
+  $("timer").className = "timer";
+  clearInterval(state.timerId);
+  state.timerId = setInterval(() => {
+    if (state.phase !== "play") return;
+    state.remainMs = Math.max(0, state._endAt - performance.now());
+    $("timer").textContent = fmtTime(state.remainMs);
+    $("timer").className = "timer" + (state.remainMs <= 10000 ? " danger" : state.remainMs <= 30000 ? " warn" : "");
+    if (state.remainMs <= 0) {
+      endMatch();
+    }
+  }, 100);
+}
+
+function pauseMatch() {
+  if (state.phase !== "play") return;
+  state.phase = "pause";
+  if (state._endAt) state.remainMs = Math.max(0, state._endAt - performance.now());
+  $("pauseOv").classList.add("active");
+  $("btnPause").textContent = "▶";
+}
+
+function resumeMatch() {
+  if (state.phase !== "pause") return;
+  $("pauseOv").classList.remove("active");
+  state.phase = "play";
+  $("btnPause").textContent = "⏸";
+  state._endAt = performance.now() + state.remainMs;
+}
+
+function endMatch() {
+  clearInterval(state.timerId);
+  state.phase = "end";
+  $("btnPause").hidden = true;
+  $("pauseOv").classList.remove("active");
+
+  const L = state.L, R = state.R;
+  let banner;
+  if (L.score > R.score) banner = "🔵 藍隊勝出！";
+  else if (R.score > L.score) banner = "🟠 橙隊勝出！";
+  else banner = "平手！勢均力敵";
+  $("resultBanner").textContent = banner;
+  $("endScoreL").textContent = L.score;
+  $("endScoreR").textContent = R.score;
+  const acc = (s) => {
+    const p = s.attempted ? Math.round(100 * s.correct / s.attempted) : 0;
+    return `答對 ${s.correct}／${s.attempted}（正確率 ${p}%）· 最高連擊 ${s.maxStreak}`;
+  };
+  $("endAccL").textContent = acc(L);
+  $("endAccR").textContent = acc(R);
+
+  const tb = $("reviewBody");
+  tb.innerHTML = "";
+  const rows = [
+    ...L.wrongs.map(w => ({...w, team:"藍", cls:"b"})),
+    ...R.wrongs.map(w => ({...w, team:"橙", cls:"o"})),
+  ];
+  if (!rows.length) {
+    tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:16px;">本局沒有錯題，太強了！</td></tr>`;
+  } else {
+    rows.forEach(w => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><span class="team-tag ${w.cls}">${w.team}</span></td>
+        <td>第${w.n}題 · ${escapeHtml(w.label)}<br/><strong>${escapeHtml(w.stem)}</strong></td>
+        <td>${escapeHtml(w.chosen)}</td>
+        <td>${escapeHtml(w.answer)}</td>
+        <td>${escapeHtml(w.explain)}</td>`;
+      tb.appendChild(tr);
+    });
+  }
+  showScreen("end");
+}
+
+function backToSetup() {
+  clearInterval(state.timerId);
+  clearInterval(state.cdId);
+  state.phase = "setup";
+  $("pauseOv").classList.remove("active");
+  $("timerWrap").hidden = true;
+  $("btnPause").hidden = true;
+  showScreen("setup");
+}
+
+function checkPortrait() {
+  const portrait = window.matchMedia("(orientation: portrait) and (max-width: 900px)").matches;
+  const gate = $("portraitGate");
+  if (portrait) {
+    gate.classList.add("active");
+    if (state.phase === "play") pauseMatch();
+  } else {
+    gate.classList.remove("active");
+  }
+}
+
+// Events
+document.querySelectorAll(".mode-btn").forEach(btn => {
+  btn.addEventListener("click", () => startCountdown(btn.dataset.mode));
+});
+$("btnAgain").addEventListener("click", () => startCountdown(state.lastMode || "basic"));
+$("btnSetup").addEventListener("click", backToSetup);
+$("btnResume").addEventListener("click", resumeMatch);
+$("btnQuit").addEventListener("click", backToSetup);
+$("btnPause").addEventListener("click", () => {
+  if (state.phase === "play") pauseMatch();
+  else if (state.phase === "pause") resumeMatch();
+});
+$("btnSound").addEventListener("click", () => {
+  state.sound = !state.sound;
+  $("btnSound").textContent = state.sound ? "🔊" : "🔇";
+});
+$("btnFs").addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (e) {}
+});
+
+window.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "p" || k === " ") {
+    if (state.phase === "play") { e.preventDefault(); pauseMatch(); }
+    else if (state.phase === "pause") { e.preventDefault(); resumeMatch(); }
+    return;
+  }
+  if (state.phase !== "play") return;
+  if (k in LEFT_KEYS) { e.preventDefault(); answer("L", LEFT_KEYS[k]); }
+  if (k in RIGHT_KEYS) { e.preventDefault(); answer("R", RIGHT_KEYS[k]); }
+});
+
+window.addEventListener("resize", checkPortrait);
+window.addEventListener("orientationchange", checkPortrait);
+checkPortrait();
+
+// init streak pips
+renderStreak($("streakL"), 0, "blue");
+renderStreak($("streakR"), 0, "orange");
+</script>
+</body>
+</html>
